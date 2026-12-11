@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Питбайк Вилли: Хрумки и Газява</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #12151e;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  #top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: #1b202e;
+    border-bottom: 1px solid #2b3246;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+  .level-group {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .btn-tab {
+    background: #283044;
+    color: #cbd5e1;
+    border: 1px solid #39445f;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn-tab.active {
+    background: #3b82f6;
+    color: #fff;
+    border-color: #60a5fa;
+  }
+  .top-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .btn-icon {
+    background: #283044;
+    color: #fff;
+    border: 1px solid #39445f;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-shop-open {
+    background: #f59e0b;
+    color: #111827;
+    border-color: #fbbf24;
+  }
+  #canvas-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: #1e2433;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #shop-prompt {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(245, 158, 11, 0.95);
+    color: #111827;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 14px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    cursor: pointer;
+    display: none;
+    animation: pulse 1s infinite alternate;
+    z-index: 5;
+  }
+  @keyframes pulse {
+    from { transform: translateX(-50%) scale(1); }
+    to { transform: translateX(-50%) scale(1.06); }
+  }
+  #boost-indicator {
+    position: absolute;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(16, 185, 129, 0.9);
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    display: none;
+    z-index: 5;
+  }
+  #crash-banner {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 20, 30, 0.78);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    z-index: 8;
+  }
+  #crash-banner h2 {
+    font-size: 26px;
+    color: #f87171;
+  }
+  #crash-banner button {
+    background: #3b82f6;
+    color: #fff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 10px 8px;
+    text-align: center;
+    border-top: 1px solid #cbd5e1;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .stat-value {
+    font-size: 19px;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+  #consumables-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: #f1f5f9;
+    border-top: 1px solid #e2e8f0;
+  }
+  .btn-consume {
+    flex: 1;
+    max-width: 210px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-consume:active:not(:disabled) {
+    transform: scale(0.97);
+    background: #fef3c7;
+  }
+  .btn-consume:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  #controls-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.15fr;
+    gap: 8px;
+    padding: 10px 12px 6px;
+    background: #ffffff;
+  }
+  .ctrl-btn {
+    border: none;
+    border-radius: 24px;
+    padding: 14px 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    touch-action: manipulation;
+  }
+  .btn-down {
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+  .btn-down.pressed {
+    background: #cbd5e1;
+  }
+  .btn-up {
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+  .btn-up.pressed {
+    background: #cbd5e1;
+  }
+  .btn-gas {
+    background: #3b66f5;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(59, 102, 245, 0.35);
+  }
+  .btn-gas.pressed {
+    background: #254ed8;
+  }
+  #footer-bar {
+    background: #ffffff;
+    padding: 4px 12px 10px;
+    text-align: center;
+  }
+  #btn-reset {
+    background: none;
+    border: none;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 12px;
+  }
+
+  /* Shop Modal */
+  #shop-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 30;
+  }
+  .shop-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 85dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .shop-header {
+    padding: 14px 16px;
+    background: #0f172a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #334155;
+  }
+  .shop-header h3 {
+    font-size: 17px;
+    color: #fbbf24;
+  }
+  .shop-balance {
+    font-size: 14px;
+    font-weight: 700;
+    color: #38bdf8;
+  }
+  .shop-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .shop-section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .shop-item {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .shop-item-info h4 {
+    font-size: 14px;
+    color: #f8fafc;
+  }
+  .shop-item-info p {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .btn-buy {
+    background: #10b981;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-buy:disabled {
+    background: #334155;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+  .shop-footer {
+    padding: 12px 16px;
+    background: #0f172a;
+    border-top: 1px solid #334155;
+    text-align: right;
+  }
+  .btn-close-shop {
+    background: #3b82f6;
+    color: #fff;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <div class="level-group">
+    <button class="btn-tab active" data-level="flat">Трасса</button>
+    <button class="btn-tab" data-level="bumps">Кочки</button>
+    <button class="btn-tab" data-level="night">Ночной город</button>
+    <button class="btn-tab" data-level="forest">Лес</button>
+  </div>
+  <div class="top-actions">
+    <button class="btn-icon" id="btn-sound" title="Звук">🔊</button>
+    <button class="btn-icon btn-shop-open" id="btn-shop">🏪 Магазин</button>
+  </div>
+</div>
+
+<div id="canvas-wrap">
+  <canvas id="gameCanvas"></canvas>
+  <div id="shop-prompt">🏪 МАГАЗИН РЯДОМ! Нажми, чтобы зайти</div>
+  <div id="boost-indicator">⚡ УСКОРЕНИЕ АКТИВНО!</div>
+  <div id="crash-banner">
+    <h2>💥 ПЕРЕВОРОТ!</h2>
+    <p id="crash-summary" style="color:#cbd5e1;font-size:14px;"></p>
+    <button id="btn-restart-crash">Ехать снова</button>
+  </div>
+</div>
+
+<div id="stats-bar">
+  <div>
+    <div class="stat-label">Дистанция</div>
+    <div class="stat-value" id="val-dist">0,0 м</div>
+  </div>
+  <div>
+    <div class="stat-label">Очки вилли</div>
+    <div class="stat-value" id="val-score">0</div>
+  </div>
+  <div>
+    <div class="stat-label">Угол станта</div>
+    <div class="stat-value" id="val-angle">0°</div>
+  </div>
+</div>
+
+<div id="consumables-bar">
+  <button class="btn-consume" id="btn-eat-kiriki">
+    🥖 Съесть Кирики (<span id="cnt-kiriki">1</span>)
+  </button>
+  <button class="btn-consume" id="btn-drink-gazyava">
+    🥤 Выпить Газяву (<span id="cnt-gazyava">1</span>)
+  </button>
+</div>
+
+<div id="controls-bar">
+  <button class="ctrl-btn btn-down" id="btn-down">↓ Стант вниз</button>
+  <button class="ctrl-btn btn-up" id="btn-up">↑ Стант вверх</button>
+  <button class="ctrl-btn btn-gas" id="btn-gas">⚡ Газ</button>
+</div>
+
+<div id="footer-bar">
+  <button id="btn-reset">Сбросить счёт</button>
+</div>
+
+<!-- Shop Modal -->
+<div id="shop-modal">
+  <div class="shop-card">
+    <div class="shop-header">
+      <h3>🏪 Придорожный магазин</h3>
+      <div class="shop-balance">Очки: <span id="shop-points">0</span></div>
+    </div>
+    <div class="shop-body">
+      <div class="shop-section-title">Еда и напитки (дают ускорение)</div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>🥖 Сухарики «Кирики»</h4>
+          <p>Мощный рывок скорости на 4 сек. В рюкзаке: <b id="shop-inv-kiriki">1</b></p>
+        </div>
+        <button class="btn-buy" id="buy-kiriki">150 очков</button>
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>🥤 Газировка «Газява»</h4>
+          <p>Турбо-ускорение + бонус к очкам на 5 сек. В рюкзаке: <b id="shop-inv-gazyava">1</b></p>
+        </div>
+        <button class="btn-buy" id="buy-gazyava">200 очков</button>
+      </div>
+
+      <div class="shop-section-title">Тюнинг питбайка</div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>⚙️ Форсированный мотор (Ур. <span id="lvl-engine">1</span>/5)</h4>
+          <p>Увеличивает максимальную скорость питбайка</p>
+        </div>
+        <button class="btn-buy" id="buy-engine">300 очков</button>
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>⚖️ Балансир станта (Ур. <span id="lvl-balance">1</span>/5)</h4>
+          <p>Делает угол вилли более плавным и устойчивым</p>
+        </div>
+        <button class="btn-buy" id="buy-balance">350 очков</button>
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>🎨 Раскраска рамы</h4>
+          <p>Сменить цвет питбайка (Белый / Оранжевый / Неон / Золото)</p>
+        </div>
+        <button class="btn-buy" id="buy-color">250 очков</button>
+      </div>
+    </div>
+    <div class="shop-footer">
+      <button class="btn-close-shop" id="btn-close-shop">Вернуться на трассу</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // Telegram WebApp integration if opened inside Telegram
+  if (window.Telegram && window.Telegram.WebApp) {
+    try {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    } catch (e) {}
+  }
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // UI Elements
+  const valDist = document.getElementById('val-dist');
+  const valScore = document.getElementById('val-score');
+  const valAngle = document.getElementById('val-angle');
+  const shopPrompt = document.getElementById('shop-prompt');
+  const boostIndicator = document.getElementById('boost-indicator');
+  const crashBanner = document.getElementById('crash-banner');
+  const crashSummary = document.getElementById('crash-summary');
+
+  const btnEatKiriki = document.getElementById('btn-eat-kiriki');
+  const btnDrinkGazyava = document.getElementById('btn-drink-gazyava');
+  const cntKiriki = document.getElementById('cnt-kiriki');
+  const cntGazyava = document.getElementById('cnt-gazyava');
+
+  // Audio Synthesizer (Web Audio API)
+  let audioCtx = null;
+  let soundEnabled = true;
+  let engineOsc = null;
+  let engineGain = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        audioCtx = new AudioContext();
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.value = 55;
+        engineGain.gain.value = 0;
+        engineOsc.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+        engineOsc.start();
+      }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, type, duration, vol = 0.15) {
+    if (!soundEnabled || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.4, audioCtx.currentTime + duration);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playCrunch() {
+    playTone(320, 'square', 0.12, 0.12);
+    setTimeout(() => playTone(460, 'triangle', 0.15, 0.12), 90);
+  }
+
+  function playFizz() {
+    playTone(580, 'sine', 0.25, 0.14);
+    setTimeout(() => playTone(880, 'sine', 0.2, 0.1), 120);
+  }
+
+  function playCrashSound() {
+    if (!soundEnabled || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.4);
+    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.4);
+  }
+
+  // Game State
+  const bikeColors = ['#ffffff', '#ff6b00', '#39ff14', '#ffd700'];
+  let state = {
+    level: 'flat', // 'flat', 'bumps', 'night', 'forest'
+    x: 0,
+    speed: 0,
+    yOffset: 0,
+    vy: 0,
+    angle: 0, // degrees: 0 = flat, >0 = wheelie up
+    angVel: 0,
+    distance: 0,
+    score: 0,
+    crashed: false,
+    paused: false,
+    kiriki: 1,
+    gazyava: 1,
+    boostTimer: 0,
+    boostMultiplier: 1,
+    scoreMultiplier: 1,
+    actionAnim: null, // 'kiriki' or 'gazyava'
+    actionTimer: 0,
+    engineLevel: 1,
+    balanceLevel: 1,
+    colorIndex: 0,
+    nearShop: false
+  };
+
+  const input = {
+    gas: false,
+    up: false,
+    down: false
+  };
+
+  // Resize Canvas
+  function resize() {
+    const wrap = document.getElementById('canvas-wrap');
+    canvas.width = wrap.clientWidth * window.devicePixelRatio;
+    canvas.height = wrap.clientHeight * window.devicePixelRatio;
+    ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Terrain Height Function
+  function getTerrainHeight(worldX) {
+    if (state.level === 'flat') {
+      return 0;
+    } else if (state.level === 'bumps') {
+      // Periodic smooth bumps + occasional bigger hills
+      const b1 = Math.sin(worldX * 0.008) * 26;
+      const b2 = Math.sin(worldX * 0.021) * 12;
+      return Math.max(0, b1 + b2);
+    } else if (state.level === 'night') {
+      // Gentle city overpasses
+      return Math.max(0, Math.sin(worldX * 0.004) * 18);
+    } else if (state.level === 'forest') {
+      // Forest roots and dirt mounds
+      const f1 = Math.sin(worldX * 0.011) * 22;
+      const f2 = Math.cos(worldX * 0.027) * 10;
+      return Math.max(0, f1 + f2);
+    }
+    return 0;
+  }
+
+  function getTerrainSlope(worldX) {
+    const dx = 5;
+    const h1 = getTerrainHeight(worldX - dx);
+    const h2 = getTerrainHeight(worldX + dx);
+    return Math.atan2(h2 - h1, dx * 2) * (180 / Math.PI);
+  }
+
+  // Shop positions every 1200 pixels (~120 meters)
+  const SHOP_INTERVAL = 1400;
+  function isShopNearby(worldX) {
+    const mod = ((worldX % SHOP_INTERVAL) + SHOP_INTERVAL) % SHOP_INTERVAL;
+    return Math.abs(mod - 700) < 130;
+  }
+
+  // Controls Binding
+  function bindHoldButton(btnId, key) {
+    const el = document.getElementById(btnId);
+    const start = (e) => {
+      e.preventDefault();
+      initAudio();
+      input[key] = true;
+      el.classList.add('pressed');
+    };
+    const end = (e) => {
+      e.preventDefault();
+      input[key] = false;
+      el.classList.remove('pressed');
+    };
+    el.addEventListener('mousedown', start);
+    el.addEventListener('touchstart', start, { passive: false });
+    window.addEventListener('mouseup', end);
+    window.addEventListener('touchend', end);
+  }
+
+  bindHoldButton('btn-gas', 'gas');
+  bindHoldButton('btn-up', 'up');
+  bindHoldButton('btn-down', 'down');
+
+  // Keyboard support
+  window.addEventListener('keydown', (e) => {
+    initAudio();
+    if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'Space') input.gas = true;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ArrowLeft' || e.code === 'KeyA') input.up = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = true;
+    if (e.code === 'Digit1') consumeKiriki();
+    if (e.code === 'Digit2') consumeGazyava();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'Space') input.gas = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ArrowLeft' || e.code === 'KeyA') input.up = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = false;
+  });
+
+  // Level Tabs
+  document.querySelectorAll('.btn-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.btn-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      state.level = tab.dataset.level;
+      resetRun(false);
+    });
+  });
+
+  // Sound toggle
+  document.getElementById('btn-sound').addEventListener('click', (e) => {
+    initAudio();
+    soundEnabled = !soundEnabled;
+    e.target.textContent = soundEnabled ? '🔊' : '🔇';
+    if (!soundEnabled && engineGain) engineGain.gain.value = 0;
+  });
+
+  // Consumables
+  function consumeKiriki() {
+    initAudio();
+    if (state.kiriki > 0 && !state.crashed) {
+      state.kiriki--;
+      state.boostTimer = 4.0;
+      state.boostMultiplier = 1.55;
+      state.scoreMultiplier = 1.2;
+      state.actionAnim = 'kiriki';
+      state.actionTimer = 1.8;
+      playCrunch();
+      updateUI();
+    }
+  }
+
+  function consumeGazyava() {
+    initAudio();
+    if (state.gazyava > 0 && !state.crashed) {
+      state.gazyava--;
+      state.boostTimer = 5.0;
+      state.boostMultiplier = 1.75;
+      state.scoreMultiplier = 1.5;
+      state.actionAnim = 'gazyava';
+      state.actionTimer = 2.0;
+      playFizz();
+      updateUI();
+    }
+  }
+
+  btnEatKiriki.addEventListener('click', consumeKiriki);
+  btnDrinkGazyava.addEventListener('click', consumeGazyava);
+
+  // Shop Logic
+  const shopModal = document.getElementById('shop-modal');
+  function openShop() {
+    initAudio();
+    state.paused = true;
+    if (engineGain) engineGain.gain.value = 0;
+    refreshShopUI();
+    shopModal.style.display = 'flex';
+  }
+  function closeShop() {
+    state.paused = false;
+    shopModal.style.display = 'none';
+  }
+
+  document.getElementById('btn-shop').addEventListener('click', openShop);
+  shopPrompt.addEventListener('click', openShop);
+  document.getElementById('btn-close-shop').addEventListener('click', closeShop);
+
+  function refreshShopUI() {
+    const pts = Math.floor(state.score);
+    document.getElementById('shop-points').textContent = pts;
+    document.getElementById('shop-inv-kiriki').textContent = state.kiriki;
+    document.getElementById('shop-inv-gazyava').textContent = state.gazyava;
+    document.getElementById('lvl-engine').textContent = state.engineLevel;
+    document.getElementById('lvl-balance').textContent = state.balanceLevel;
+
+    const btnK = document.getElementById('buy-kiriki');
+    btnK.disabled = pts < 150;
+
+    const btnG = document.getElementById('buy-gazyava');
+    btnG.disabled = pts < 200;
+
+    const engCost = 300 * state.engineLevel;
+    const btnE = document.getElementById('buy-engine');
+    if (state.engineLevel >= 5) {
+      btnE.textContent = 'Макс.';
+      btnE.disabled = true;
+    } else {
+      btnE.textContent = engCost + ' очков';
+      btnE.disabled = pts < engCost;
+    }
+
+    const balCost = 350 * state.balanceLevel;
+    const btnB = document.getElementById('buy-balance');
+    if (state.balanceLevel >= 5) {
+      btnB.textContent = 'Макс.';
+      btnB.disabled = true;
+    } else {
+      btnB.textContent = balCost + ' очков';
+      btnB.disabled = pts < balCost;
+    }
+
+    const btnC = document.getElementById('buy-color');
+    btnC.disabled = pts < 250;
+  }
+
+  document.getElementById('buy-kiriki').addEventListener('click', () => {
+    if (state.score >= 150) {
+      state.score -= 150;
+      state.kiriki++;
+      playTone(500, 'sine', 0.15);
+      refreshShopUI();
+      updateUI();
+    }
+  });
+
+  document.getElementById('buy-gazyava').addEventListener('click', () => {
+    if (state.score >= 200) {
+      state.score -= 200;
+      state.gazyava++;
+      playTone(600, 'sine', 0.15);
+      refreshShopUI();
+      updateUI();
+    }
+  });
+
+  document.getElementById('buy-engine').addEventListener('click', () => {
+    const cost = 300 * state.engineLevel;
+    if (state.engineLevel < 5 && state.score >= cost) {
+      state.score -= cost;
+      state.engineLevel++;
+      playTone(650, 'triangle', 0.2);
+      refreshShopUI();
+      updateUI();
+    }
+  });
+
+  document.getElementById('buy-balance').addEventListener('click', () => {
+    const cost = 350 * state.balanceLevel;
+    if (state.balanceLevel < 5 && state.score >= cost) {
+      state.score -= cost;
+      state.balanceLevel++;
+      playTone(650, 'triangle', 0.2);
+      refreshShopUI();
+      updateUI();
+    }
+  });
+
+  document.getElementById('buy-color').addEventListener('click', () => {
+    if (state.score >= 250) {
+      state.score -= 250;
+      state.colorIndex = (state.colorIndex + 1) % bikeColors.length;
+      playTone(720, 'sine', 0.2);
+      refreshShopUI();
+    }
+  });
+
+  // Reset
+  function resetRun(fullReset = true) {
+    state.x = 0;
+    state.speed = 0;
+    state.yOffset = 0;
+    state.vy = 0;
+    state.angle = 0;
+    state.angVel = 0;
+    state.crashed = false;
+    state.boostTimer = 0;
+    state.boostMultiplier = 1;
+    state.scoreMultiplier = 1;
+    crashBanner.style.display = 'none';
+    if (fullReset) {
+      state.distance = 0;
+      state.score = 0;
+      state.kiriki = 1;
+      state.gazyava = 1;
+      state.engineLevel = 1;
+      state.balanceLevel = 1;
+      state.colorIndex = 0;
+    }
+    updateUI();
+  }
+
+  document.getElementById('btn-reset').addEventListener('click', () => resetRun(true));
+  document.getElementById('btn-restart-crash').addEventListener('click', () => resetRun(false));
+
+  function updateUI() {
+    valDist.textContent = state.distance.toFixed(1).replace('.', ',') + ' м';
+    valScore.textContent = Math.floor(state.score).toLocaleString('ru-RU');
+    valAngle.textContent = Math.max(0, Math.round(state.angle)) + '°';
+
+    cntKiriki.textContent = state.kiriki;
+    cntGazyava.textContent = state.gazyava;
+    btnEatKiriki.disabled = state.kiriki <= 0 || state.crashed;
+    btnDrinkGazyava.disabled = state.gazyava <= 0 || state.crashed;
+
+    if (state.boostTimer > 0) {
+      boostIndicator.style.display = 'block';
+      boostIndicator.textContent = `⚡ УСКОРЕНИЕ: ${state.boostTimer.toFixed(1)}с`;
+    } else {
+      boostIndicator.style.display = 'none';
+    }
+
+    shopPrompt.style.display = state.nearShop && !state.crashed ? 'block' : 'none';
+  }
+
+  // Physics Step
+  let lastTime = performance.now();
+  function update(dt) {
+    if (state.paused || state.crashed) {
+      if (engineGain && audioCtx) {
+        engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+      }
+      return;
+    }
+
+    // Boost timers
+    if (state.boostTimer > 0) {
+      state.boostTimer -= dt;
+      if (state.boostTimer <= 0) {
+        state.boostTimer = 0;
+        state.boostMultiplier = 1;
+        state.scoreMultiplier = 1;
+      }
+    }
+    if (state.actionTimer > 0) {
+      state.actionTimer -= dt;
+      if (state.actionTimer <= 0) state.actionAnim = null;
+    }
+
+    // Speed physics
+    const baseMaxSpeed = 340 + (state.engineLevel - 1) * 55;
+    const targetMaxSpeed = baseMaxSpeed * state.boostMultiplier;
+
+    if (input.gas || state.boostTimer > 0) {
+      const accel = (320 + state.engineLevel * 30) * state.boostMultiplier;
+      state.speed += accel * dt;
+      if (state.speed > targetMaxSpeed) {
+        state.speed = targetMaxSpeed;
+      }
+    } else {
+      state.speed -= 190 * dt;
+      if (state.speed < 0) state.speed = 0;
+    }
+
+    state.x += state.speed * dt;
+    state.distance += (state.speed * dt) / 14;
+
+    // Terrain & Jump Physics
+    const groundY = getTerrainHeight(state.x);
+    const slope = getTerrainSlope(state.x);
+
+    if (state.yOffset > groundY || state.vy > 0) {
+      state.yOffset += state.vy * dt;
+      state.vy -= 680 * dt; // Gravity
+      if (state.yOffset <= groundY) {
+        state.yOffset = groundY;
+        state.vy = 0;
+      }
+    } else {
+      // Follow terrain and launch on steep bump crests
+      const prevGround = getTerrainHeight(state.x - state.speed * dt);
+      const groundRiseRate = (groundY - prevGround) / Math.max(dt, 0.001);
+      state.yOffset = groundY;
+      if (groundRiseRate > 85 && state.speed > 240) {
+        state.vy = groundRiseRate * 0.65;
+        playTone(180, 'triangle', 0.14, 0.08);
+      }
+    }
+
+    // Wheelie / Stunt Angle Physics
+    // By default bike stays stable at 0 deg on ground, user controls wheelie via Stunt Up / Down
+    const balanceControl = 1 + (state.balanceLevel - 1) * 0.12;
+    const pullUpForce = 165 * balanceControl;
+    const pushDownForce = 210 * balanceControl;
+
+    if (input.up) {
+      state.angVel += pullUpForce * dt;
+    }
+    if (input.down) {
+      state.angVel -= pushDownForce * dt;
+    }
+
+    // Natural gravity torque trying to bring front wheel back down when < 68 deg,
+    // or tipping backward if > 78 deg
+    if (!input.up && !input.down) {
+      if (state.angle > 0 && state.angle < 72) {
+        // Gentle self-stabilizing pull downward so normal riding is effortless
+        state.angVel -= (58 / balanceControl) * dt;
+      } else if (state.angle >= 72) {
+        // Past balance point: tips backward unless Stunt Down is pressed
+        state.angVel += 75 * dt;
+      }
+    }
+
+    // Slight torque from sudden gas when already lifting
+    if (input.gas && state.angle > 5 && state.angle < 65) {
+      state.angVel += 18 * dt;
+    }
+
+    // Damping
+    state.angVel *= Math.pow(0.18, dt);
+    state.angle += state.angVel * dt;
+
+    // Ground clamp (front wheel hits road)
+    if (state.yOffset <= groundY + 2 && state.angle < 0) {
+      state.angle = 0;
+      state.angVel = 0;
+    }
+
+    // Crash condition (looping out backwards > 105 deg)
+    if (state.angle > 105) {
+      state.crashed = true;
+      playCrashSound();
+      crashSummary.textContent = `Дистанция: ${state.distance.toFixed(1)} м • Очки: ${Math.floor(state.score)}`;
+      crashBanner.style.display = 'flex';
+    }
+
+    // Wheelie Scoring (when angle >= 15 deg and moving)
+    if (state.angle >= 15 && state.angle <= 95 && state.speed > 40) {
+      const sweetSpotBonus = (state.angle >= 45 && state.angle <= 75) ? 1.8 : 1.0;
+      const ptsEarned = (state.angle * 0.65) * (state.speed / 150) * sweetSpotBonus * state.scoreMultiplier * dt * 10;
+      state.score += ptsEarned;
+    }
+
+    // Check shop proximity
+    state.nearShop = isShopNearby(state.x);
+
+    // Engine Audio modulation
+    if (soundEnabled && engineOsc && engineGain && audioCtx) {
+      const targetFreq = 48 + (state.speed / 500) * 110 + (input.gas ? 22 : 0);
+      const targetGain = state.speed > 5 || input.gas ? 0.06 : 0.015;
+      engineOsc.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.06);
+      engineGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.06);
+    }
+
+    updateUI();
+  }
+
+  // Rendering
+  function drawBackground(w, h, roadY) {
+    // Sky & Theme by level
+    if (state.level === 'night') {
+      const grad = ctx.createLinearGradient(0, 0, 0, roadY);
+      grad.addColorStop(0, '#070b19');
+      grad.addColorStop(1, '#182442');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, roadY);
+
+      // Stars
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 35; i++) {
+        const sx = ((i * 197 - state.x * 0.05) % w + w) % w;
+        const sy = (i * 53) % (roadY * 0.55);
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+
+      // Moon
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(w * 0.18, roadY * 0.22, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // City buildings
+      for (let i = -1; i < w / 90 + 2; i++) {
+        const bx = i * 90 - ((state.x * 0.25) % 90);
+        const bh = 70 + ((Math.abs(Math.floor((state.x * 0.25) / 90) + i) * 37) % 95);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(bx, roadY - bh, 78, bh);
+        // Lit windows
+        ctx.fillStyle = '#facc15';
+        for (let wy = roadY - bh + 12; wy < roadY - 15; wy += 18) {
+          for (let wx = bx + 12; wx < bx + 64; wx += 18) {
+            if ((wx + wy) % 3 === 0) ctx.fillRect(wx, wy, 8, 10);
+          }
+        }
+      }
+    } else if (state.level === 'forest') {
+      const grad = ctx.createLinearGradient(0, 0, 0, roadY);
+      grad.addColorStop(0, '#1e3a2f');
+      grad.addColorStop(1, '#3b6e52');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, roadY);
+
+      // Sunbeams / Sun
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(w * 0.22, roadY * 0.22, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pine Trees
+      for (let i = -1; i < w / 80 + 2; i++) {
+        const tx = i * 80 - ((state.x * 0.35) % 80);
+        ctx.fillStyle = '#4a2c18';
+        ctx.fillRect(tx + 26, roadY - 45, 10, 45);
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath();
+        ctx.moveTo(tx + 31, roadY - 125);
+        ctx.lineTo(tx + 4, roadY - 40);
+        ctx.lineTo(tx + 58, roadY - 40);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      // Default & Bumps (Dusk / Dark Slate like screenshot)
+      const grad = ctx.createLinearGradient(0, 0, 0, roadY);
+      grad.addColorStop(0, '#1b1f2a');
+      grad.addColorStop(1, '#262b38');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, roadY);
+
+      // Yellow Moon/Sun
+      ctx.fillStyle = '#d4c85c';
+      ctx.beginPath();
+      ctx.arc(w * 0.2, roadY * 0.24, 28, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawRoadAndShops(w, h, baseRoadY) {
+    // Draw terrain polygon
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let sx = 0; sx <= w + 10; sx += 10) {
+      const worldX = state.x - w * 0.35 + sx;
+      const ty = baseRoadY - getTerrainHeight(worldX);
+      ctx.lineTo(sx, ty);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fillStyle = state.level === 'forest' ? '#3f2e21' : '#323744';
+    ctx.fill();
+
+    // Top grass/curb strip
+    ctx.beginPath();
+    for (let sx = 0; sx <= w + 10; sx += 10) {
+      const worldX = state.x - w * 0.35 + sx;
+      const ty = baseRoadY - getTerrainHeight(worldX);
+      if (sx === 0) ctx.moveTo(sx, ty);
+      else ctx.lineTo(sx, ty);
+    }
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = state.level === 'forest' ? '#22c55e' : '#34c759';
+    ctx.stroke();
+
+    // Dashed road markings
+    ctx.fillStyle = '#7c8599';
+    const dashStep = 70;
+    const startWorldX = state.x - w * 0.35;
+    const firstDash = Math.floor(startWorldX / dashStep) * dashStep;
+    for (let wx = firstDash; wx < startWorldX + w + dashStep; wx += dashStep) {
+      const sx = wx - startWorldX;
+      const ty = baseRoadY - getTerrainHeight(wx) + 24;
+      ctx.fillRect(sx, ty, 32, 4);
+    }
+
+    // Draw Roadside Shops ("КИРИКИ И ГАЗЯВА")
+    const firstShopIndex = Math.floor(startWorldX / SHOP_INTERVAL);
+    const lastShopIndex = Math.floor((startWorldX + w) / SHOP_INTERVAL) + 1;
+
+    for (let idx = firstShopIndex; idx <= lastShopIndex; idx++) {
+      if (idx < 0) continue;
+      const shopWorldX = idx * SHOP_INTERVAL + 700;
+      const sx = shopWorldX - startWorldX;
+      if (sx > -180 && sx < w + 180) {
+        const ty = baseRoadY - getTerrainHeight(shopWorldX);
+        drawShopBuilding(sx, ty);
+      }
+    }
+  }
+
+  function drawShopBuilding(sx, groundY) {
+    ctx.save();
+    ctx.translate(sx, groundY);
+
+    // Kiosk Body
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-65, -95, 130, 95);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-65, -95, 130, 95);
+
+    // Striped Awning
+    const stripes = 6;
+    const sw = 140 / stripes;
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#ffffff';
+      ctx.fillRect(-70 + i * sw, -108, sw, 16);
+    }
+
+    // Signboard
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-62, -132, 124, 22);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('МАГАЗИН: КИРИКИ', 0, -117);
+
+    // Window & Products
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-48, -80, 96, 42);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('🥖 КИРИКИ   🥤 ГАЗЯВА', 0, -55);
+
+    ctx.restore();
+  }
+
+  function drawPitbikeAndRider(bikeScreenX, bikeScreenY) {
+    ctx.save();
+    // Pivot around rear wheel contact point
+    ctx.translate(bikeScreenX, bikeScreenY);
+    const totalAngleRad = -(state.angle * Math.PI) / 180;
+    ctx.rotate(totalAngleRad);
+
+    const wheelRadius = 17;
+    const wheelBase = 68;
+    const frameColor = bikeColors[state.colorIndex];
+
+    // Boost flame from exhaust
+    if (state.boostTimer > 0) {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(-18, -24);
+      ctx.lineTo(-42 - Math.random() * 14, -20);
+      ctx.lineTo(-18, -16);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Helper for spoked wheel
+    function drawWheel(wx, wy) {
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate((state.x * 0.08) % (Math.PI * 2));
+      // Tire
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelRadius, 0, Math.PI * 2);
+      ctx.fillStyle = '#111827';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#090d16';
+      ctx.stroke();
+      // Rim
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelRadius - 5, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.stroke();
+      // Spokes
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * (wheelRadius - 5), Math.sin(a) * (wheelRadius - 5));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Rear & Front Wheels
+    drawWheel(0, -wheelRadius);
+    drawWheel(wheelBase, -wheelRadius);
+
+    // Swingarm & Forks
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, -wheelRadius);
+    ctx.lineTo(24, -28);
+    ctx.stroke();
+
+    // Front Fork
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(wheelBase, -wheelRadius);
+    ctx.lineTo(48, -56);
+    ctx.stroke();
+
+    // Engine block
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(22, -32, 22, 16);
+
+    // Exhaust Pipe
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(36, -24);
+    ctx.lineTo(14, -22);
+    ctx.lineTo(-16, -26);
+    ctx.stroke();
+
+    // Pitbike Frame & Fairings ("Хрумки и Газява")
+    ctx.fillStyle = frameColor;
+    ctx.beginPath();
+    ctx.moveTo(-10, -44);
+    ctx.lineTo(32, -44);
+    ctx.lineTo(52, -54);
+    ctx.lineTo(44, -34);
+    ctx.lineTo(18, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Seat
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(-6, -44);
+    ctx.lineTo(28, -44);
+    ctx.lineTo(25, -49);
+    ctx.lineTo(-4, -49);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sticker text on bike body
+    ctx.save();
+    ctx.translate(22, -38);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 7.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Хрумки и Газява', 0, 0);
+    ctx.restore();
+
+    // Rider
+    // Legs
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(14, -46);
+    ctx.lineTo(28, -32);
+    ctx.lineTo(26, -18);
+    ctx.stroke();
+
+    // Torso (Blue hoodie like screenshot)
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(14, -47);
+    ctx.lineTo(10, -72);
+    ctx.stroke();
+
+    // Right arm holding handlebar
+    ctx.strokeStyle = '#2563eb';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(12, -68);
+    ctx.lineTo(32, -60);
+    ctx.lineTo(48, -56);
+    ctx.stroke();
+
+    // Left arm extended back holding "Газява" can or "Кирики" pack
+    ctx.beginPath();
+    ctx.moveTo(10, -68);
+    if (state.actionAnim) {
+      // Bringing food/drink to mouth
+      ctx.lineTo(20, -76);
+      ctx.lineTo(16, -82);
+    } else {
+      // Stylish wheelie pose holding Газява
+      ctx.lineTo(-10, -64);
+      ctx.lineTo(-22, -60);
+    }
+    ctx.stroke();
+
+    // Item in hand ("Газява" can by default, or "Кирики" when eating)
+    ctx.save();
+    if (state.actionAnim === 'kiriki') {
+      ctx.translate(18, -84);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-7, -9, 14, 18);
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Кирики', 0, 1);
+    } else {
+      const handX = state.actionAnim === 'gazyava' ? 18 : -25;
+      const handY = state.actionAnim === 'gazyava' ? -84 : -60;
+      ctx.translate(handX, handY);
+      ctx.rotate(-0.3);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-5, -9, 10, 18);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-5, -9, 10, 18);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 4.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Газява', 0, 1);
+    }
+    ctx.restore();
+
+    // Helmet
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(12, -82, 10, 0, Math.PI * 2);
+    ctx.fill();
+    // Visor
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(16, -82, 6, -0.5, 0.7);
+    ctx.fill();
+
+    ctx.restore();
+
+    // Angle arc indicator next to bike (like screenshot)
+    if (state.angle > 3) {
+      ctx.save();
+      ctx.translate(bikeScreenX, bikeScreenY);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(85, 0);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 58, -((state.angle * Math.PI) / 180), 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(Math.round(state.angle) + '°', 66, -18);
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    update(dt);
+
+    const w = canvas.width / window.devicePixelRatio;
+    const h = canvas.height / window.devicePixelRatio;
+    const baseRoadY = h * 0.78;
+
+    ctx.clearRect(0, 0, w, h);
+    drawBackground(w, h, baseRoadY);
+    drawRoadAndShops(w, h, baseRoadY);
+
+    const bikeScreenX = w * 0.35;
+    const bikeScreenY = baseRoadY - state.yOffset;
+    drawPitbikeAndRider(bikeScreenX, bikeScreenY);
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
